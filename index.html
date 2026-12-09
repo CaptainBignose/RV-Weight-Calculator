@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RV Tire & Axle Load Engineering Studio</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-alt: #273549;
+    --border: #334155;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #0284c7;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+  header {
+    background: #020617;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.3px;
+  }
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  button {
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  button:hover { background: #334155; }
+  button.primary {
+    background: var(--accent);
+    color: #020617;
+    border-color: var(--accent);
+  }
+  button.primary:hover { background: var(--accent-hover); color: #fff; }
+  button.danger {
+    background: rgba(239, 68, 68, 0.15);
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.4);
+  }
+  button.danger:hover { background: rgba(239, 68, 68, 0.3); }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    flex: 1;
+    overflow: hidden;
+  }
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .card h2 {
+    margin: 0 0 10px 0;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--accent);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  label {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    gap: 3px;
+  }
+  input, select {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 5px;
+    padding: 6px 8px;
+    font-size: 0.85rem;
+    width: 100%;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .axle-row, .tank-row, .load-row {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .load-row-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .load-coords-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .preset-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .preset-chip {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+  .preset-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  .main-view {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 16px;
+    gap: 16px;
+  }
+  .canvas-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+  .canvas-container {
+    background: #090d16;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    position: relative;
+    overflow: auto;
+    min-height: 360px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    cursor: crosshair;
+  }
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .stat-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .stat-box .label {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+  .stat-box .val {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 7px 9px;
+    text-align: right;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  th {
+    background: var(--panel-alt);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  tr:nth-child(even) { background: rgba(255,255,255,0.02); }
+  .badge-ok { color: var(--success); font-weight: 700; }
+  .badge-warn { color: var(--warning); font-weight: 700; }
+  .badge-over { color: var(--danger); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>RV Tire & Axle Load Engineering Studio (Imperial)</h1>
+  <div class="header-actions">
+    <button onclick="exportReportCSV()" class="primary">Export 5-Scenario CSV</button>
+    <button onclick="saveProjectJSON()">Save JSON</button>
+    <button onclick="document.getElementById('jsonLoader').click()">Load JSON</button>
+    <input type="file" id="jsonLoader" accept=".json" style="display:none" onchange="loadProjectJSON(event)">
+  </div>
+</header>
+
+<div class="workspace">
+  <!-- LEFT SIDEBAR -->
+  <div class="sidebar">
+
+    <!-- 1. CHASSIS & DIMENSIONS -->
+    <div class="card">
+      <h2>1. Dimensions & Chassis</h2>
+      <div class="grid-3" style="margin-bottom:8px;">
+        <label>Length (ft)
+          <input type="number" id="lenFt" value="38" min="10" max="60" oninput="recalc()">
+        </label>
+        <label>Length (in)
+          <input type="number" id="lenIn" value="11" min="0" max="11" oninput="recalc()">
+        </label>
+        <label>Ext. Width (in)
+          <input type="number" id="widthIn" value="101" min="72" max="120" step="0.5" oninput="recalc()">
+        </label>
+      </div>
+      <div class="grid-2">
+        <label>Chassis Type
+          <select id="chassisType" onchange="recalc()">
+            <option value="motorized">Motorized (Class A/B/C)</option>
+            <option value="towable">Towable (5th Wheel / TT)</option>
+          </select>
+        </label>
+        <label id="pinWeightLabel" style="display:none;">Dry Pin / Tongue (lbs)
+          <input type="number" id="dryPinWeight" value="0" step="10" oninput="recalc()">
+        </label>
+      </div>
+    </div>
+
+    <!-- 2. AXLES & TIRES -->
+    <div class="card">
+      <h2>2. Axles & Tires <button onclick="addAxle()">+ Add Axle</button></h2>
+      <div id="axleList"></div>
+    </div>
+
+    <!-- 3. LIQUID TANKS -->
+    <div class="card">
+      <h2>3. Liquid Tanks (Gallons) <button onclick="addTank()">+ Add Tank</button></h2>
+      <div id="tankList"></div>
+    </div>
+
+    <!-- 4. TRIP & CARGO LOADS -->
+    <div class="card">
+      <h2>4. Cargo & Trip Loads <button onclick="addLoad()">+ Custom Load</button></h2>
+      <div class="preset-bar" id="presetBar"></div>
+      <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <input type="text" id="newPresetName" placeholder="Preset name" style="flex:2;">
+        <input type="number" id="newPresetWt" placeholder="lbs" style="flex:1;">
+        <button onclick="saveCustomPreset()">+ Preset</button>
+      </div>
+      <div id="loadList"></div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT MAIN PANEL -->
+  <div class="main-view">
+
+    <!-- TOP SUMMARY METRICS -->
+    <div class="summary-strip" id="summaryStrip"></div>
+
+    <!-- CANVAS & FLOORPLAN OVERLAY TOOLBAR -->
+    <div class="canvas-toolbar">
+      <button onclick="document.getElementById('floorplanInput').click()">Upload Floorplan Image</button>
+      <input type="file" id="floorplanInput" accept="image/*" style="display:none" onchange="handleFloorplanUpload(event)">
+      <label style="flex-direction:row; align-items:center; gap:4px;">Snap:
+        <select id="gridSnap" style="width:auto;">
+          <option value="1">1"</option>
+          <option value="6" selected>6"</option>
+        </select>
+      </label>
+      <label style="flex-direction:row; align-items:center; gap:4px;">Opacity:
+        <input type="range" id="imgOpacity" min="0" max="1" step="0.05" value="0.45" style="width:75px;" oninput="drawCanvas()">
+      </label>
+      <label style="flex-direction:row; align-items:center; gap:4px;">Scale:
+        <button onclick="stepImgScale(-0.02)">-</button>
+        <input type="range" id="imgScale" min="0.1" max="3" step="0.01" value="1" style="width:85px;" oninput="drawCanvas()">
+        <button onclick="stepImgScale(0.02)">+</button>
+      </label>
+      <button onclick="rotateImg()">Rotate 90°</button>
+      <button onclick="flipImgH()">Mirror H</button>
+      <button onclick="flipImgV()">Flip V</button>
+      <button onclick="resetImgTransform()">Reset Img</button>
+    </div>
+
+    <!-- INTERACTIVE TOP-DOWN DIAGRAM -->
+    <div class="canvas-container" id="canvasContainer">
+      <canvas id="rvCanvas" width="980" height="360"></canvas>
+    </div>
+
+    <!-- 5-SCENARIO CORNER-WEIGHT REPORT -->
+    <div class="card">
+      <h2>5-Scenario Corner-Weight & Static Equilibrium Report</h2>
+      <div style="overflow-x:auto;">
+        <table id="reportTable"></table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// --- STATE ---
+let state = {
+  lenFt: 38,
+  lenIn: 11,
+  widthIn: 101,
+  chassisType: 'motorized',
+  dryPinWeight: 0,
+  axles: [
+    { id: 1, name: 'Axle 1', x: 74, gawr: 14600, tireRating: 7830, tiresPerSide: 1, dryLeft: 5100, dryRight: 5050 },
+    { id: 2, name: 'Axle 2', x: 326, gawr: 23000, tireRating: 6005, tiresPerSide: 2, dryLeft: 8900, dryRight: 8850 }
+  ],
+  tanks: [
+    { id: 1, name: 'Fuel Tank', type: 'Diesel', density: 7.1, capGal: 100, fillPct: 100, x: 110, y: 0 },
+    { id: 2, name: 'Fresh Water', type: 'Water', density: 8.34, capGal: 100, fillPct: 50, x: 215, y: 18 },
+    { id: 3, name: 'Gray Water', type: 'Water', density: 8.34, capGal: 65, fillPct: 0, x: 255, y: -18 },
+    { id: 4, name: 'Black Water', type: 'Water', density: 8.34, capGal: 45, fillPct: 0, x: 280, y: 14 }
+  ],
+  loads: [
+    { id: 1, name: 'Driver', weight: 195, x: 54, y: 26, lenX: 18, widY: 18 },
+    { id: 2, name: 'Passenger', weight: 155, x: 54, y: -26, lenX: 18, widY: 18 },
+    { id: 3, name: 'Basement Gear', weight: 650, x: 195, y: 0, lenX: 48, widY: 84 }
+  ],
+  presets: [
+    { name: 'Driver (195 lbs)', weight: 195, lenX: 18, widY: 18 },
+    { name: 'Passenger (155 lbs)', weight: 155, lenX: 18, widY: 18 },
+    { name: 'E-Bikes x2 (130 lbs)', weight: 130, lenX: 24, widY: 60 },
+    { name: 'Tools & Spares (120 lbs)', weight: 120, lenX: 24, widY: 24 },
+    { name: 'Pantry & Fridge (180 lbs)', weight: 180, lenX: 30, widY: 30 }
+  ]
+};
+
+// Floorplan image state (native aspect ratio, no forced scaling or clipping)
+let fpImg = null;
+let fpTransform = { x: 0, y: 0, scale: 1, rot: 0, flipH: false, flipV: false };
+let dragTarget = null;
+let dragOffset = { x: 0, y: 0 };
+
+const DENSITIES = {
+  Diesel: 7.1,
+  Gas: 6.1,
+  Water: 8.34
+};
+
+// --- INITIALIZATION ---
+function init() {
+  renderAxles();
+  renderTanks();
+  renderPresets();
+  renderLoads();
+  recalc();
+  setupCanvasEvents();
+}
+
+function getTotalLengthIn() {
+  const ft = parseFloat(document.getElementById('lenFt').value) || 0;
+  const inch = parseFloat(document.getElementById('lenIn').value) || 0;
+  return ft * 12 + inch;
+}
+
+// --- RENDER SIDEBAR CONTROLS ---
+function renderAxles() {
+  const container = document.getElementById('axleList');
+  container.innerHTML = '';
+  state.axles.forEach((ax, idx) => {
+    const div = document.createElement('div');
+    div.className = 'axle-row';
+    div.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <input type="text" value="${ax.name}" style="font-weight:700; width:65%;" onchange="state.axles[${idx}].name=this.value; recalc();">
+        <button class="danger" onclick="removeAxle(${idx})">Remove</button>
+      </div>
+      <div class="grid-3" style="margin-bottom:6px;">
+        <label>X Pos (in)
+          <input type="number" value="${ax.x}" step="1" oninput="state.axles[${idx}].x=parseFloat(this.value)||0; recalc();">
+        </label>
+        <label>GAWR (lbs)
+          <input type="number" value="${ax.gawr}" step="100" oninput="state.axles[${idx}].gawr=parseFloat(this.value)||0; recalc();">
+        </label>
+        <label>Tire Rating (lbs)
+          <input type="number" value="${ax.tireRating}" step="50" oninput="state.axles[${idx}].tireRating=parseFloat(this.value)||0; recalc();">
+        </label>
+      </div>
+      <div class="grid-3">
+        <label>Tires/Side
+          <select onchange="state.axles[${idx}].tiresPerSide=parseInt(this.value); recalc();">
+            <option value="1" ${ax.tiresPerSide===1?'selected':''}>1 (Single)</option>
+            <option value="2" ${ax.tiresPerSide===2?'selected':''}>2 (Dual)</option>
+          </select>
+        </label>
+        <label>Dry +Y Driver (lbs)
+          <input type="number" value="${ax.dryLeft}" step="10" oninput="state.axles[${idx}].dryLeft=parseFloat(this.value)||0; recalc();">
+        </label>
+        <label>Dry -Y Pass. (lbs)
+          <input type="number" value="${ax.dryRight}" step="10" oninput="state.axles[${idx}].dryRight=parseFloat(this.value)||0; recalc();">
+        </label>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function addAxle() {
+  const nextNum = state.axles.length + 1;
+  state.axles.push({
+    id: Date.now(),
+    name: `Axle ${nextNum}`,
+    x: 360,
+    gawr: 10000,
+    tireRating: 5000,
+    tiresPerSide: 1,
+    dryLeft: 2000,
+    dryRight: 2000
+  });
+  renderAxles();
+  recalc();
+}
+
+function removeAxle(idx) {
+  if (state.axles.length <= 1) return;
+  state.axles.splice(idx, 1);
+  renderAxles();
+  recalc();
+}
+
+function renderTanks() {
+  const container = document.getElementById('tankList');
+  container.innerHTML = '';
+  state.tanks.forEach((tk, idx) => {
+    const wt = Math.round(tk.capGal * (tk.fillPct / 100) * tk.density);
+    const div = document.createElement('div');
+    div.className = 'tank-row';
+    div.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <input type="text" value="${tk.name}" style="font-weight:600; width:55%;" onchange="state.tanks[${idx}].name=this.value; recalc();">
+        <span style="font-size:0.78rem; color:var(--accent); font-weight:700;">${wt} lbs</span>
+        <button class="danger" onclick="state.tanks.splice(${idx},1); renderTanks(); recalc();">X</button>
+      </div>
+      <div class="grid-3" style="margin-bottom:6px;">
+        <label>Fluid Type
+          <select onchange="state.tanks[${idx}].type=this.value; state.tanks[${idx}].density=DENSITIES[this.value]; renderTanks(); recalc();">
+            <option value="Diesel" ${tk.type==='Diesel'?'selected':''}>Diesel (7.1)</option>
+            <option value="Gas" ${tk.type==='Gas'?'selected':''}>Gas (6.1)</option>
+            <option value="Water" ${tk.type==='Water'?'selected':''}>Water (8.34)</option>
+          </select>
+        </label>
+        <label>Cap (Gal)
+          <input type="number" value="${tk.capGal}" step="1" oninput="state.tanks[${idx}].capGal=parseFloat(this.value)||0; renderTanks(); recalc();">
+        </label>
+        <label>Fill (${tk.fillPct}%)
+          <input type="range" min="0" max="100" step="5" value="${tk.fillPct}" oninput="state.tanks[${idx}].fillPct=parseFloat(this.value); renderTanks(); recalc();">
+        </label>
+      </div>
+      <div class="grid-2">
+        <label>X Center (in)
+          <input type="number" value="${tk.x}" step="1" oninput="state.tanks[${idx}].x=parseFloat(this.value)||0; recalc();">
+        </label>
+        <label>Y Center (in, +Driver/-Pass)
+          <input type="number" value="${tk.y}" step="1" oninput="state.tanks[${idx}].y=parseFloat(this.value)||0; recalc();">
+        </label>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function addTank() {
+  state.tanks.push({
+    id: Date.now(),
+    name: 'Aux Tank',
+    type: 'Water',
+    density: 8.34,
+    capGal: 40,
+    fillPct: 100,
+    x: 200,
+    y: 0
+  });
+  renderTanks();
+  recalc();
+}
+
+function renderPresets() {
+  const bar = document.getElementById('presetBar');
+  bar.innerHTML = '';
+  state.presets.forEach((p, idx) => {
+    const chip = document.createElement('div');
+    chip.className = 'preset-chip';
+    chip.textContent = `+ ${p.name}`;
+    chip.onclick = () => {
+      state.loads.push({
+        id: Date.now() + Math.random(),
+        name: p.name.replace(/\s*\(.*?\)/, ''),
+        weight: p.weight,
+        x: Math.round(getTotalLengthIn() / 2),
+        y: 0,
+        lenX: p.lenX || 24,
+        widY: p.widY || 24
+      });
+      renderLoads();
+      recalc();
+    };
+    bar.appendChild(chip);
+  });
+}
+
+function saveCustomPreset() {
+  const name = document.getElementById('newPresetName').value.trim();
+  const wt = parseFloat(document.getElementById('newPresetWt').value);
+  if (!name || isNaN(wt) || wt <= 0) return;
+  state.presets.push({ name: `${name} (${wt} lbs)`, weight: wt, lenX: 24, widY: 24 });
+  document.getElementById('newPresetName').value = '';
+  document.getElementById('newPresetWt').value = '';
+  renderPresets();
+}
+
+function renderLoads() {
+  const container = document.getElementById('loadList');
+  container.innerHTML = '';
+  state.loads.forEach((ld, idx) => {
+    const div = document.createElement('div');
+    div.className = 'load-row';
+    div.innerHTML = `
+      <div class="load-row-grid">
+        <label>Item Name
+          <input type="text" value="${ld.name}" onchange="state.loads[${idx}].name=this.value; recalc();">
+        </label>
+        <div style="display:flex; gap:6px; align-items:flex-end;">
+          <label style="flex:1;">Weight (lbs)
+            <input type="number" value="${ld.weight}" step="5" oninput="state.loads[${idx}].weight=parseFloat(this.value)||0; recalc();">
+          </label>
+          <button class="danger" onclick="state.loads.splice(${idx},1); renderLoads(); recalc();">X</button>
+        </div>
+      </div>
+      <div class="load-coords-grid">
+        <label>X (in)
+          <input type="number" value="${ld.x}" step="1" oninput="state.loads[${idx}].x=parseFloat(this.value)||0; recalc();">
+        </label>
+        <label>Y (in)
+          <input type="number" value="${ld.y}" step="1" oninput="state.loads[${idx}].y=parseFloat(this.value)||0; recalc();">
+        </label>
+        <label>Len X (in)
+          <input type="number" value="${ld.lenX}" step="1" oninput="state.loads[${idx}].lenX=parseFloat(this.value)||6; recalc();">
+        </label>
+        <label>Wid Y (in)
+          <input type="number" value="${ld.widY}" step="1" oninput="state.loads[${idx}].widY=parseFloat(this.value)||6; recalc();">
+        </label>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function addLoad() {
+  state.loads.push({
+    id: Date.now(),
+    name: 'Cargo Item',
+    weight: 100,
+    x: Math.round(getTotalLengthIn() / 2),
+    y: 0,
+    lenX: 24,
+    widY: 24
+  });
+  renderLoads();
+  recalc();
+}
+
+// --- STATIC EQUILIBRIUM & TORQUE SOLVER ---
+function solveScenario(pointLoads) {
+  const axles = state.axles;
+  const n = axles.length;
+  const widthIn = parseFloat(document.getElementById('widthIn').value) || 101;
+  const trackHalf = widthIn / 2;
+
+  // Start with dry corner weights
+  let results = axles.map(ax => ({
+    name: ax.name,
+    x: ax.x,
+    gawr: ax.gawr,
+    sideCap: ax.tireRating * ax.tiresPerSide,
+    left: ax.dryLeft,
+    right: ax.dryRight
+  }));
+
+  if (n === 1) {
+    pointLoads.forEach(p => {
+      const leftFrac = Math.min(1, Math.max(0, (trackHalf + p.y) / widthIn));
+      results[0].left += p.weight * leftFrac;
+      results[0].right += p.weight * (1 - leftFrac);
+    });
+    return results;
+  }
+
+  // Multi-axle linear stiffness / least-squares static equilibrium:
+  // Sum(dF_i) = W, Sum(dF_i * x_i) = W * x_p
+  // Using minimum-norm / equal-stiffness spring distribution across axles:
+  const meanX = axles.reduce((s, a) => s + a.x, 0) / n;
+  const denomI = axles.reduce((s, a) => s + Math.pow(a.x - meanX, 2), 0);
+
+  pointLoads.forEach(p => {
+    const W = p.weight;
+    if (W === 0) return;
+    const leftFrac = Math.min(1, Math.max(0, (trackHalf + p.y) / widthIn));
+    const rightFrac = 1 - leftFrac;
+
+    axles.forEach((ax, i) => {
+      let share = 1 / n;
+      if (denomI > 1e-6) {
+        share += ((p.x - meanX) * (ax.x - meanX)) / denomI;
+      }
+      const dF = W * share;
+      results[i].left += dF * leftFrac;
+      results[i].right += dF * rightFrac;
+    });
+  });
+
+  return results;
+}
+
+function getAllScenarios() {
+  const tankPts = (mode) => state.tanks.map(tk => {
+    let pct = 0;
+    const tName = tk.name.toLowerCase();
+    const isFuel = tk.type === 'Diesel' || tk.type === 'Gas' || tName.includes('fuel');
+    const isFresh = tName.includes('fresh');
+    const isGray = tName.includes('gray') || tName.includes('grey');
+    const isBlack = tName.includes('black');
+
+    if (mode === 'DRY') pct = 0;
+    else if (mode === 'UVW') pct = isFuel ? 100 : 0;
+    else if (mode === 'UVW_FRESH') pct = (isFuel || isFresh) ? 100 : 0;
+    else if (mode === 'WET') pct = (isFuel || isFresh || isGray || isBlack) ? 100 : 0;
+    else if (mode === 'CURRENT') pct = tk.fillPct;
+
+    return {
+      weight: tk.capGal * (pct / 100) * tk.density,
+      x: tk.x,
+      y: tk.y
+    };
+  });
+
+  const cargoPts = state.loads.map(ld => ({ weight: ld.weight, x: ld.x, y: ld.y }));
+
+  return {
+    DRY: solveScenario([]),
+    UVW: solveScenario(tankPts('UVW')),
+    UVW_FRESH: solveScenario(tankPts('UVW_FRESH')),
+    WET: solveScenario(tankPts('WET')),
+    CURRENT: solveScenario([...tankPts('CURRENT'), ...cargoPts])
+  };
+}
+
+// --- RECALCULATE & RENDER REPORT ---
+function recalc() {
+  state.lenFt = parseFloat(document.getElementById('lenFt').value) || 0;
+  state.lenIn = parseFloat(document.getElementById('lenIn').value) || 0;
+  state.widthIn = parseFloat(document.getElementById('widthIn').value) || 101;
+  state.chassisType = document.getElementById('chassisType').value;
+  state.dryPinWeight = parseFloat(document.getElementById('dryPinWeight').value) || 0;
+
+  document.getElementById('pinWeightLabel').style.display =
+    state.chassisType === 'towable' ? 'flex' : 'none';
+
+  const scenarios = getAllScenarios();
+  const gvwr = state.axles.reduce((s, a) => s + a.gawr, 0) + (state.chassisType === 'towable' ? state.dryPinWeight : 0);
+  const dryTotal = scenarios.DRY.reduce((s, a) => s + a.left + a.right, 0) + (state.chassisType === 'towable' ? state.dryPinWeight : 0);
+  const curTotal = scenarios.CURRENT.reduce((s, a) => s + a.left + a.right, 0) + (state.chassisType === 'towable' ? state.dryPinWeight : 0);
+  const occCargoCap = gvwr - scenarios.UVW.reduce((s, a) => s + a.left + a.right, 0);
+  const remainingCCC = gvwr - curTotal;
+
+  // Summary strip
+  const strip = document.getElementById('summaryStrip');
+  const cccClass = remainingCCC < 0 ? 'badge-over' : (remainingCCC < 500 ? 'badge-warn' : 'badge-ok');
+  strip.innerHTML = `
+    <div class="stat-box"><div class="label">Calculated GVWR</div><div class="val">${Math.round(gvwr).toLocaleString()} lbs</div></div>
+    <div class="stat-box"><div class="label">Base Dry Weight</div><div class="val">${Math.round(dryTotal).toLocaleString()} lbs</div></div>
+    <div class="stat-box"><div class="label">Current Loaded GVW</div><div class="val">${Math.round(curTotal).toLocaleString()} lbs</div></div>
+    <div class="stat-box"><div class="label">UVW Cargo Cap (OCC)</div><div class="val">${Math.round(occCargoCap).toLocaleString()} lbs</div></div>
+    <div class="stat-box"><div class="label">Remaining Payload</div><div class="val ${cccClass}">${Math.round(remainingCCC).toLocaleString()} lbs</div></div>
+  `;
+
+  // 5-Scenario Report Table
+  const scenKeys = ['DRY', 'UVW', 'UVW_FRESH', 'WET', 'CURRENT'];
+  const scenLabels = ['DRY', 'UVW (Full Fuel)', 'UVW + Full Fresh', 'WET (All Tanks)', 'CURRENT LOADED'];
+
+  let html = `<thead><tr>
+    <th>Axle / Corner</th>
+    <th>GAWR / Tire Cap</th>
+    ${scenLabels.map(l => `<th>${l}</th>`).join('')}
+  </tr></thead><tbody>`;
+
+  state.axles.forEach((ax, idx) => {
+    const sideCap = ax.tireRating * ax.tiresPerSide;
+    // Left (+Y Driver)
+    html += `<tr>
+      <td><strong>${ax.name}</strong> — Driver (+Y)</td>
+      <td>${sideCap.toLocaleString()} lbs</td>
+      ${scenKeys.map(k => {
+        const val = Math.round(scenarios[k][idx].left);
+        const cls = val > sideCap ? 'badge-over' : '';
+        return `<td class="${cls}">${val.toLocaleString()}</td>`;
+      }).join('')}
+    </tr>`;
+    // Right (-Y Passenger)
+    html += `<tr>
+      <td><strong>${ax.name}</strong> — Pass. (-Y)</td>
+      <td>${sideCap.toLocaleString()} lbs</td>
+      ${scenKeys.map(k => {
+        const val = Math.round(scenarios[k][idx].right);
+        const cls = val > sideCap ? 'badge-over' : '';
+        return `<td class="${cls}">${val.toLocaleString()}</td>`;
+      }).join('')}
+    </tr>`;
+    // Axle Total
+    html += `<tr style="background:rgba(56,189,248,0.06);">
+      <td><strong>${ax.name} TOTAL</strong> (X=${ax.x}")</td>
+      <td><strong>${ax.gawr.toLocaleString()} lbs</strong></td>
+      ${scenKeys.map(k => {
+        const tot = Math.round(scenarios[k][idx].left + scenarios[k][idx].right);
+        const cls = tot > ax.gawr ? 'badge-over' : 'badge-ok';
+        return `<td class="${cls}"><strong>${tot.toLocaleString()}</strong></td>`;
+      }).join('')}
+    </tr>`;
+  });
+
+  // Gross Vehicle Total row
+  html += `<tr style="background:rgba(34,197,94,0.12);">
+    <td><strong>GROSS VEHICLE WEIGHT</strong></td>
+    <td><strong>${gvwr.toLocaleString()} lbs</strong></td>
+    ${scenKeys.map(k => {
+      const gvw = Math.round(scenarios[k].reduce((s, a) => s + a.left + a.right, 0));
+      const cls = gvw > gvwr ? 'badge-over' : 'badge-ok';
+      return `<td class="${cls}"><strong>${gvw.toLocaleString()}</strong></td>`;
+    }).join('')}
+  </tr></tbody>`;
+
+  document.getElementById('reportTable').innerHTML = html;
+  drawCanvas();
+}
+
+// --- INTERACTIVE 2D CANVAS (RIGHT-FACING FRONT: X=0 FRONT ON RIGHT, +Y DRIVER TOP, -Y PASSENGER BOTTOM) ---
+const canvas = document.getElementById('rvCanvas');
+const ctx = canvas.getContext('2d');
+const MARGIN = 55;
+
+function getScaleAndOrigin() {
+  const totalLen = Math.max(120, getTotalLengthIn());
+  const widthIn = Math.max(72, state.widthIn);
+  const availW = canvas.width - MARGIN * 2;
+  const availH = canvas.height - MARGIN * 2;
+  const pxPerIn = Math.min(availW / totalLen, availH / (widthIn + 36));
+  // Front (X=0) is on the RIGHT side of the RV box so vehicle faces right
+  const frontX = MARGIN + totalLen * pxPerIn;
+  const centerY = canvas.height / 2;
+  return { pxPerIn, frontX, centerY, totalLen, widthIn };
+}
+
+function rvToCanvas(xIn, yIn) {
+  const { pxPerIn, frontX, centerY } = getScaleAndOrigin();
+  return {
+    cx: frontX - xIn * pxPerIn,
+    cy: centerY - yIn * pxPerIn // +Y is UP (Driver side)
+  };
+}
+
+function canvasToRv(cx, cy) {
+  const { pxPerIn, frontX, centerY } = getScaleAndOrigin();
+  return {
+    xIn: (frontX - cx) / pxPerIn,
+    yIn: (centerY - cy) / pxPerIn
+  };
+}
+
+function drawCanvas() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const { pxPerIn, frontX, centerY, totalLen, widthIn } = getScaleAndOrigin();
+  const rearX = frontX - totalLen * pxPerIn;
+  const topY = centerY - (widthIn / 2) * pxPerIn;
+  const boxW = totalLen * pxPerIn;
+  const boxH = widthIn * pxPerIn;
+
+  // 1. Optional Floorplan Image Overlay (Native aspect ratio, unclipped)
+  if (fpImg) {
+    ctx.save();
+    ctx.globalAlpha = parseFloat(document.getElementById('imgOpacity').value) || 0.45;
+    const cx = canvas.width / 2 + fpTransform.x;
+    const cy = canvas.height / 2 + fpTransform.y;
+    ctx.translate(cx, cy);
+    ctx.rotate((fpTransform.rot * Math.PI) / 180);
+    ctx.scale(fpTransform.scale * (fpTransform.flipH ? -1 : 1), fpTransform.scale * (fpTransform.flipV ? -1 : 1));
+    ctx.drawImage(fpImg, -fpImg.naturalWidth / 2, -fpImg.naturalHeight / 2);
+    ctx.restore();
+  }
+
+  // 2. Grid lines (every 12")
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= totalLen; x += 12) {
+    const p = rvToCanvas(x, 0);
+    ctx.beginPath();
+    ctx.moveTo(p.cx, topY - 12);
+    ctx.lineTo(p.cx, topY + boxH + 12);
+    ctx.stroke();
+  }
+
+  // 3. Vehicle Footprint Outline (Right-facing)
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(rearX, topY, boxW, boxH);
+
+  // Front nose indicator on right
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.fillText('FRONT (X=0") →', frontX - 88, topY - 18);
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('+Y Driver Side', rearX + 6, topY - 8);
+  ctx.fillText('-Y Passenger Side', rearX + 6, topY + boxH + 18);
+
+  // Centerline Y=0
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+  ctx.beginPath();
+  ctx.moveTo(rearX - 10, centerY);
+  ctx.lineTo(frontX + 10, centerY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 4. Axles & Tires
+  state.axles.forEach(ax => {
+    const p = rvToCanvas(ax.x, 0);
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(p.cx, topY - 6);
+    ctx.lineTo(p.cx, topY + boxH + 6);
+    ctx.stroke();
+
+    // Tires top & bottom
+    ctx.fillStyle = '#f59e0b';
+    const tireW = 14 * pxPerIn;
+    const tireH = 7 * pxPerIn;
+    ctx.fillRect(p.cx - tireW / 2, topY - tireH - 2, tireW, tireH);
+    ctx.fillRect(p.cx - tireW / 2, topY + boxH + 2, tireW, tireH);
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.fillText(`${ax.name} (${ax.x}")`, p.cx - 26, topY + boxH + 30);
+  });
+
+  // 5. Liquid Tanks
+  state.tanks.forEach(tk => {
+    const p = rvToCanvas(tk.x, tk.y);
+    const r = 10;
+    ctx.fillStyle = tk.type === 'Water' ? 'rgba(14, 165, 233, 0.7)' : 'rgba(245, 158, 11, 0.75)';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(p.cx, p.cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = '10px sans-serif';
+    ctx.fillText(`${tk.name} (${tk.fillPct}%)`, p.cx + 12, p.cy + 3);
+  });
+
+  // 6. Cargo & Trip Loads (Area rectangles)
+  state.loads.forEach(ld => {
+    const p = rvToCanvas(ld.x, ld.y);
+    const wPx = (ld.lenX || 18) * pxPerIn;
+    const hPx = (ld.widY || 18) * pxPerIn;
+    ctx.fillStyle = 'rgba(34, 197, 94, 0.35)';
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(p.cx - wPx / 2, p.cy - hPx / 2, wPx, hPx);
+    ctx.strokeRect(p.cx - wPx / 2, p.cy - hPx / 2, wPx, hPx);
+
+    ctx.fillStyle = '#dcfce7';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.fillText(`${ld.name} (${ld.weight} lb)`, p.cx - wPx / 2 + 3, p.cy + 3);
+  });
+}
+
+// --- MOUSE DRAGGING (LOADS, TANKS, OR FLOORPLAN IMAGE) ---
+function setupCanvasEvents() {
+  canvas.addEventListener('mousedown', e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    // Check loads first
+    for (let i = state.loads.length - 1; i >= 0; i--) {
+      const p = rvToCanvas(state.loads[i].x, state.loads[i].y);
+      if (Math.hypot(mx - p.cx, my - p.cy) < 22) {
+        dragTarget = { type: 'load', index: i };
+        return;
+      }
+    }
+    // Check tanks
+    for (let i = state.tanks.length - 1; i >= 0; i--) {
+      const p = rvToCanvas(state.tanks[i].x, state.tanks[i].y);
+      if (Math.hypot(mx - p.cx, my - p.cy) < 16) {
+        dragTarget = { type: 'tank', index: i };
+        return;
+      }
+    }
+    // Otherwise drag floorplan image if loaded
+    if (fpImg) {
+      dragTarget = { type: 'image' };
+      dragOffset = { x: mx - fpTransform.x, y: my - fpTransform.y };
+    }
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (!dragTarget) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const snap = parseInt(document.getElementById('gridSnap').value) || 1;
+
+    if (dragTarget.type === 'load') {
+      const rv = canvasToRv(mx, my);
+      state.loads[dragTarget.index].x = Math.round(rv.xIn / snap) * snap;
+      state.loads[dragTarget.index].y = Math.round(rv.yIn / snap) * snap;
+      renderLoads();
+      recalc();
+    } else if (dragTarget.type === 'tank') {
+      const rv = canvasToRv(mx, my);
+      state.tanks[dragTarget.index].x = Math.round(rv.xIn / snap) * snap;
+      state.tanks[dragTarget.index].y = Math.round(rv.yIn / snap) * snap;
+      renderTanks();
+      recalc();
+    } else if (dragTarget.type === 'image') {
+      fpTransform.x = mx - dragOffset.x;
+      fpTransform.y = my - dragOffset.y;
+      drawCanvas();
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    dragTarget = null;
+  });
+}
+
+// --- FLOORPLAN IMAGE CONTROLS ---
+function handleFloorplanUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      fpImg = img;
+      // Resize canvas if needed so native image fits comfortably without clipping
+      if (img.naturalWidth > canvas.width) canvas.width = Math.min(1600, img.naturalWidth + 120);
+      if (img.naturalHeight > canvas.height) canvas.height = Math.min(900, img.naturalHeight + 120);
+      fpTransform = { x: 0, y: 0, scale: 1, rot: 0, flipH: false, flipV: false };
+      document.getElementById('imgScale').value = 1;
+      drawCanvas();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function stepImgScale(delta) {
+  const slider = document.getElementById('imgScale');
+  const next = Math.min(3, Math.max(0.1, parseFloat(slider.value) + delta));
+  slider.value = next.toFixed(2);
+  fpTransform.scale = next;
+  drawCanvas();
+}
+document.getElementById('imgScale').addEventListener('input', e => {
+  fpTransform.scale = parseFloat(e.target.value);
+  drawCanvas();
+});
+
+function rotateImg() { fpTransform.rot = (fpTransform.rot + 90) % 360; drawCanvas(); }
+function flipImgH() { fpTransform.flipH = !fpTransform.flipH; drawCanvas(); }
+function flipImgV() { fpTransform.flipV = !fpTransform.flipV; drawCanvas(); }
+function resetImgTransform() {
+  fpTransform = { x: 0, y: 0, scale: 1, rot: 0, flipH: false, flipV: false };
+  document.getElementById('imgScale').value = 1;
+  drawCanvas();
+}
+
+// --- CSV EXPORT & JSON SAVE/LOAD ---
+function exportReportCSV() {
+  const scenarios = getAllScenarios();
+  const scenKeys = ['DRY', 'UVW', 'UVW_FRESH', 'WET', 'CURRENT'];
+  const rows = [['Axle / Corner', 'Capacity (lbs)', 'DRY (lbs)', 'UVW Full Fuel (lbs)', 'UVW + Full Fresh (lbs)', 'WET All Tanks (lbs)', 'CURRENT LOADED (lbs)']];
+
+  state.axles.forEach((ax, idx) => {
+    const sideCap = ax.tireRating * ax.tiresPerSide;
+    rows.push([`${ax.name} Driver (+Y)`, sideCap, ...scenKeys.map(k => Math.round(scenarios[k][idx].left))]);
+    rows.push([`${ax.name} Passenger (-Y)`, sideCap, ...scenKeys.map(k => Math.round(scenarios[k][idx].right))]);
+    rows.push([`${ax.name} TOTAL (X=${ax.x}")`, ax.gawr, ...scenKeys.map(k => Math.round(scenarios[k][idx].left + scenarios[k][idx].right))]);
+  });
+
+  const gvwr = state.axles.reduce((s, a) => s + a.gawr, 0);
+  rows.push(['GROSS VEHICLE WEIGHT', gvwr, ...scenKeys.map(k => Math.round(scenarios[k].reduce((s, a) => s + a.left + a.right, 0)))]);
+
+  const csv = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'RV_5_Scenario_Corner_Weight_Report.csv';
+  a.click();
+}
+
+function saveProjectJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'rv_axle_studio_config.json';
+  a.click();
+}
+
+function loadProjectJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const loaded = JSON.parse(ev.target.result);
+      state = Object.assign(state, loaded);
+      document.getElementById('lenFt').value = state.lenFt;
+      document.getElementById('lenIn').value = state.lenIn;
+      document.getElementById('widthIn').value = state.widthIn;
+      document.getElementById('chassisType').value = state.chassisType;
+      document.getElementById('dryPinWeight').value = state.dryPinWeight;
+      renderAxles();
+      renderTanks();
+      renderPresets();
+      renderLoads();
+      recalc();
+    } catch (err) {
+      alert('Invalid JSON configuration file.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+init();
+</script>
+</body>
+</html>
